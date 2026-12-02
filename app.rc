@@ -1,0 +1,26 @@
+100 ICON "app.ico"
+101 ICON "tray-white.ico"
+102 ICON "tray-color.ico"
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEOS 0x40004L
+FILETYPE 0x1L
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "040904B0"
+  BEGIN
+   VALUE "FileDescription", "Instax Desktop\0"
+   VALUE "FileVersion", "1.0.0\0"
+   VALUE "InternalName", "instax-desktop\0"
+   VALUE "OriginalFilename", "instax-desktop.exe\0"
+   VALUE "ProductName", "Instax Desktop\0"
+   VALUE "ProductVersion", "1.0.0\0"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x409, 1200
+ END
+END

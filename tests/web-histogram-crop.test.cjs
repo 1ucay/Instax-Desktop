@@ -1,0 +1,5 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const src=fs.readFileSync(require('node:path').join(__dirname,'../assets/web/app.js'),'utf8');const calls=[];let rect={x:100,y:20,w:400,h:800};
+const sandbox={source:{},rotated:{width:1200,height:800},histKey:'',cropRect:()=>rect,histSample:{},histCanvas:{width:256,height:84},hsc:{drawImage:(...a)=>calls.push(a),getImageData:()=>({data:new Uint8ClampedArray([10,20,30,255])})},hc:{clearRect(){},fillRect(){}}};vm.createContext(sandbox);
+for(const name of ['histogram','drawHistogram'])vm.runInContext(src.split('\n').find(l=>l.startsWith('function '+name+'(')),sandbox);
+sandbox.drawHistogram();assert.deepEqual(calls[0].slice(1),[100,20,400,800,0,0,128,256]);sandbox.drawHistogram();assert.equal(calls.length,1);rect={...rect,x:200};sandbox.drawHistogram();assert.equal(calls.length,2);sandbox.histKey='';sandbox.drawHistogram();assert.equal(calls.length,3);console.log('PASS: crop-only histogram region, bounded sample, geometry cache and invalidation');

@@ -1,0 +1,7 @@
+/target/
+/vendor/
+/assets/firmware/firmware.zip
+*.apk
+*.apkm
+*.xapk
+__pycache__/

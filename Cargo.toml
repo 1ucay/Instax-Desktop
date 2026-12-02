@@ -1,0 +1,50 @@
+[package]
+name = "instax-desktop"
+version = "1.0.0"
+default-run = "instax-desktop"
+edition = "2024"
+rust-version = "1.98"
+license = "AGPL-3.0-only"
+description = "Native Windows photo printing for Instax SHARE and Link"
+
+[dependencies]
+btleplug = "=0.11.8"
+tokio = { version = "1", features = ["rt-multi-thread", "time", "sync"] }
+futures = "0.3"
+uuid = "1"
+anyhow = "1"
+arboard = { version = "=3.7.0", default-features = false, features = ["image-data"] }
+sha2 = "0.10"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+tempfile = "3"
+zip = { version = "2.4", default-features = false, features = ["deflate"] }
+serialport = { version = "=4.10.1", default-features = false }
+serde_json = "1"
+tiny_http = "0.12"
+getrandom = "0.3"
+serde = { version = "1", features = ["derive"] }
+egui = { version = "=0.33.3", features = ["default_fonts"] }
+egui-winit = { version = "=0.33.3", default-features = false, features = ["clipboard", "links"] }
+winit = { version = "=0.30.13", default-features = false, features = ["rwh_06"] }
+raw-window-handle = "0.6"
+scoped-tls = "1"
+windows-numerics = "=0.3.1"
+image = { version = "=0.25.9", default-features = false, features = ["png", "jpeg", "bmp", "webp", "tiff", "gif", "ico"] }
+heic-rs = "=0.1.5"
+avif-decode = { version = "=3.0.0", path = "vendor/avif-decode-noasm", default-features = false }
+rfd = { version = "0.15", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Graphics_Gdi", "Win32_Graphics_Printing", "Win32_Globalization", "Win32_NetworkManagement_WiFi", "Win32_NetworkManagement_Ndis", "Win32_System_SystemInformation", "Win32_System_Time", "Win32_System_DataExchange", "Win32_System_LibraryLoader", "Win32_System_Console", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_UI_Controls", "Win32_System_Diagnostics_Debug", "Win32_System_Threading", "Win32_System_Power", "Win32_System_Kernel", "Win32_System_Memory", "Win32_Security", "Win32_Storage_FileSystem"] }
+winreg = "0.55"
+windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D10", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_DirectComposition", "Win32_Graphics_Direct3D_Fxc", "Win32_System_WinRT", "Win32_System_WinRT_Composition", "UI_Composition_Desktop", "System", "Foundation", "Data_Xml_Dom", "UI_Notifications", "Win32_UI_Shell", "Win32_UI_Shell_PropertiesSystem", "Win32_System_Com"] }
+
+[profile.release]
+lto = "thin"
+strip = true
+panic = "abort"
+
+
+
+[profile.dev.package.rav1d]
+opt-level = 2

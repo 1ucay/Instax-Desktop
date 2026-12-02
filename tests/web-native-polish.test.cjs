@@ -1,0 +1,17 @@
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const js=read('assets/web/studio-original.js'),html=read('assets/web/studio-original.html'),gui=read('src/gui.rs'),style=read('src/style.rs'),host=read('src/native_ui.rs'),photo=read('src/photo.rs');
+const f=js.slice(js.indexOf('function updateTabIdentity(){'),js.indexOf('function updateUI(){'));
+let theme='dark',system=false,connected=true,href='';const icon={getAttribute:()=>href,setAttribute:(k,v)=>{href=v;}};
+const ctx={document:{title:''},statusData:{model:'SP-3'},connected:()=>connected,$:id=>id==='appFavicon'?icon:{value:theme},matchMedia:()=>({matches:system}),btoa:s=>Buffer.from(s).toString('base64')};vm.createContext(ctx);vm.runInContext(f,ctx);
+const svg=()=>{ctx.updateTabIdentity();return Buffer.from(href.split(',')[1],'base64').toString()};
+assert(svg().includes('stroke="#ffffff"')&&svg().includes('fill="#ffffff"'));assert(!svg().includes('#2563eb'));
+theme='light';assert(svg().includes('stroke="#20242a"')&&svg().includes('fill="#20242a"'));theme='auto';system=true;assert(svg().includes('stroke="#ffffff"'));connected=false;assert(!svg().includes('cx="25"'));
+assert(html.includes('#settingsDialog label .icon')&&html.includes('color:var(--accent);'));assert(html.includes('label:has(input[type="checkbox"])>span{font-weight:400;}'));
+assert(style.includes('HandleShape::Circle')&&style.includes('r.center().y-group_height/2.'));
+assert(gui.includes('with_inner_size([1180.,920.])')&&host.includes('menus::work_area(center,scale)'));
+assert(gui.includes('connection-options-content')&&gui.includes('self.connection_tab==index')&&gui.includes('self.connection_tab==4'));
+assert(host.includes('if !w.menu{')&&host.includes('set_window_icon(Some(icon))')&&host.includes('set_taskbar_icon(Some(icon))'));
+assert(gui.includes('step_by(0.1)')&&gui.includes('g.pan(&mut doc.crop')&&gui.includes('egui::Shape::mesh(mesh)')&&gui.includes('self.set_angle(next.angle)'));
+assert(gui.includes('photo::prepare_rotated(&doc.image,doc.crop,doc.adjustments,profile,doc.finish,doc.angle)')&&photo.includes('studio_geometry(img.dimensions(),crop,w,h,angle,mirror,fit)'));
+console.log('PASS: monochrome live favicon (light/dark/auto), settings accent and normal checkbox labels, native slider/centering/rotation, fixed connection tab and icon wiring (static + pure JS)');

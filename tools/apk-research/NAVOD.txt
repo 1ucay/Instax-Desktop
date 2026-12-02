@@ -1,0 +1,37 @@
+INSTAX APK Research Extractor 1.0
+================================
+Windows: rozbalte ZIP, přetáhněte původní APK/APKM/XAPK/APKS na Extract.cmd.
+Nebo v PowerShellu:
+  .\Extract.cmd "C:\Downloads\instax-mini-link.apk"
+Vyžaduje Python 3.9+ (standardní knihovna, žádný pip).
+Nástroj je offline a pouze čte archiv. Neinstaluje ani nespouští APK.
+
+Vedle původního souboru vznikne složka *-RESEARCH:
+  REPORT.zip: manifest identity, SHA-256, úplný inventář, seznam exportu,
+              URL související s protokolem, firmwarem a zařízeními.
+  RESEARCH-01.zip, RESEARCH-02.zip, ...: vybrané původní členy archivu.
+Po kontrole pošlete REPORT.zip a RESEARCH-* (pokud jsou přiměřeně velké).
+Při velkém výstupu stačí nejprve REPORT.zip; původní APK si ponechte.
+
+DEX, manifest, konfigurační soubory, kandidátní firmware a jedna architektura
+nativních knihoven se zachovávají. Nejde o kompletní kopii APK. Vnořené APK
+v APKM/APKS/XAPK se inventarizují a vybrané části se uloží s prefixem.
+Neznámé firmware soubory mohou být vynechány; inventář ukáže jejich názvy.
+Není ověřován kryptografický podpis APK, pouze skutečný package name.
+SHA-256 dokládá integritu kopie, ne pravost výrobce.
+
+Volby:
+  --part-mib 40           cílová velikost části; jeden velký člen ji může překročit
+  --include "regex"       vybrat další soubory z úplného inventáře
+  --all-native            zahrnout i další ABI (může značně zvětšit výstup)
+  --out "C:\new-folder"  nový výstupní adresář (nesmí již existovat)
+Příklad opakovaného cíleného exportu:
+  .\Extract.cmd "C:\Downloads\app.apkm" --include "assets/unknown.bin" --out "C:\APK-extra"
+
+Výchozí cílová velikost částí 80 MiB je odhad podle ZIP komprese;
+není garantovaná. Soubor nad 128 MiB je uveden jako vynechaný v inventáři.
+Původní archiv se nemění. Neposílejte privátní data z telefonu, pouze
+stažený veřejný instalační balíček. Před sdílením prohlédněte výsledky.
+
+Testováno v Pythonu na SHARE APK 3.4.10, Uptodown APK a syntetickém APKM.
+Spouštěcí CMD nebyl testován na Windows. Správný Mini Link APK dosud nemáme.

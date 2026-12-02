@@ -1,0 +1,23 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const src=fs.readFileSync('assets/web/studio-original.js','utf8');
+const part=src.slice(src.indexOf('let fwUpdateFetching='),src.indexOf("$('fwPrepareUpdate').onclick="));
+assert(part.includes('async function requestFirmwareUpdate'));
+const els={firmwareDialog:{open:true}};const $=id=>els[id]??=( {dataset:{},replaceChildren(){}} );
+let data={online:true,connection:'Wi-Fi · test',model:'SP-3',installed:'01.00',target:'01.02',version_state:'older',read_supported:true,write_supported:true,busy:false,update:{pending:false,busy:false,progress:0}},calls=[];
+const ctx=vm.createContext({$,tr:x=>x,deviceArt:x=>x,connectedArtwork:()=> 'sp3',deviceCopy:(a,b)=>a+b,serverLocal:true,authOK:true,nativeAPI:async(path,opts)=>{calls.push([path,opts]);return {json:async()=>data};}});
+vm.runInContext(part,ctx);
+(async()=>{
+ await ctx.pollFirmwareUpdate();assert.equal(els.fwPrepareUpdate.disabled,false);assert.equal(els.fwVerifyUpdate.disabled,true);assert.equal(els.fwUpdateSummary.dataset.state,'available');
+ data.connection='USB · COM5';data.write_supported=false;await ctx.pollFirmwareUpdate();assert.equal(els.fwPrepareUpdate.disabled,false);assert(els.fwUpdateStatus.textContent.includes('USB'));assert.equal(els.fwInstalled.textContent,'01.00');
+ data.installed='01.02';data.version_state='current';await ctx.pollFirmwareUpdate();assert.equal(els.fwUpdateSummary.dataset.state,'current');assert.equal(els.fwPrepareUpdate.hidden,true);assert.equal(els.fwReadDetails.disabled,false);assert(!els.fwUpdateStatus.textContent.includes('Wi-Fi'));
+ data.version_state='newer';await ctx.pollFirmwareUpdate();assert.equal(els.fwUpdateHeading.textContent,'Aktualizace není potřeba');
+ data.update.pending=true;await ctx.pollFirmwareUpdate();assert.equal(els.fwPrepareUpdate.disabled,true);assert.equal(els.fwVerifyUpdate.disabled,true);
+ data.connection='Wi-Fi · test';data.write_supported=true;await ctx.pollFirmwareUpdate();assert.equal(els.fwVerifyUpdate.disabled,false);
+ data.update.busy=true;data.update.progress=.8;await ctx.pollFirmwareUpdate();assert.equal(els.fwVerifyUpdate.disabled,true);assert.equal(els.fwUpdateProgress.value,.8);
+ data.update.busy=false;data.update.pending=false;data.uncertain=true;await ctx.pollFirmwareUpdate();assert.equal(els.fwReadDetails.disabled,true);
+ data.uncertain=false;data.online=false;await ctx.pollFirmwareUpdate();assert.equal(els.fwInstalled.textContent,'—');assert.equal(els.fwUpdateSummary.dataset.state,'waiting');
+ ctx.serverLocal=false;await ctx.pollFirmwareUpdate();assert.equal(els.fwPrepareUpdate.disabled,true);
+ ctx.serverLocal=true;const n=calls.length;await ctx.requestFirmwareUpdate('flash');assert.equal(calls.length,n);await ctx.requestFirmwareUpdate('prepare');assert.equal(calls.at(-1)[0],'firmware/update?action=prepare');
+ const web=fs.readFileSync('src/web.rs','utf8'),p=fs.readFileSync('src/protocol.rs','utf8'),live=fs.readFileSync('src/share_live.rs','utf8');assert(web.includes('self.printer.firmware_pending'));assert(p.indexOf('live::start(fresh)?')<p.indexOf('crate::share_update::stage_and_program(&image'));assert(p.includes('ensure!(self.transport()==Transport::Wifi,"USB firmware programming is not verified")'));assert(live.includes('ensure!(write_supported(&self.model,&self.connection)'));
+ console.log('PASS firmware UI: USB reads, no unnecessary update, pending, busy, offline, LAN and write exclusion; static journal ordering');
+})().catch(e=>{console.error(e);process.exitCode=1;});

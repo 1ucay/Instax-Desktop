@@ -1,0 +1,24 @@
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const app=read('assets/web/app.js'),html=read('assets/web/index.html'),web=read('src/web.rs'),gui=read('src/gui.rs'),photo=read('src/photo.rs');
+const ids=['finish-exposure','finish-wb','finish-noise','finish-detail','finish-softness'];
+for(const id of ids){assert(html.includes(`id="${id}" type="range" min="0" max="100" step="1" value="0"`));assert(web.includes(`"${id}"=>`));}
+const nodes=Object.fromEntries([...ids,'rotate','mirror-value','zoom','x','y'].map(id=>[id,{value:0}]));
+const changes=[];const ctx={source:{},working:false,active:()=>false,$:id=>nodes[id],assign:(id,v)=>{nodes[id].value=v;},changed:()=>changes.push(1),params:['zoom','x','y'],values:()=>({zoom:1,x:.5,y:.5})};vm.createContext(ctx);
+for(const line of app.split('\n').filter(l=>['const finishKeys=','const finishValues=','const snapshot=','function setFinish(','function resetValues(','function makeHistory('].some(p=>l.startsWith(p))))vm.runInContext(line,ctx);
+vm.runInContext('let hist=makeHistory(snapshot()); setFinish([35,35,10,15,0]); hist.record(snapshot());',ctx);
+assert.deepEqual(ids.map(id=>nodes[id].value),[35,35,10,15,0]);
+const before=vm.runInContext('hist.undo()',ctx);assert(ids.every(id=>before[id]===0));
+const after=vm.runInContext('hist.redo()',ctx);assert.equal(after['finish-detail'],15);
+vm.runInContext('resetValues()',ctx);assert(ids.every(id=>nodes[id].value===0));
+ctx.working=true;ctx.setFinish([100]);assert.equal(nodes[ids[0]].value,0);
+assert(app.includes('for(const id of [...params,...finishKeys])q.set(id,$(id).value)'));
+assert.equal((app.match(/for\(const id of \[\.\.\.params,\.\.\.finishKeys\]\)q\.set/g)||[]).length,2);
+assert(web.includes('photo::prepare_photo(&img,self.crop,self.adjust,profile,self.finish)'));
+assert(gui.includes('photo::prepare_rotated(&self.image,self.crop,self.adjustments,profile,self.finish,self.angle)'));
+assert(photo.includes('if angle==0. {return prepare_photo(image,crop,adjustments,profile,finish);}'));
+assert(gui.includes('photo::prepare_rotated(&doc.image,doc.crop,doc.adjustments,profile,doc.finish,doc.angle)'));
+assert(photo.includes('if finish==crate::fdia_auto::AutoRecipe::default()'));
+const proof=web.slice(web.indexOf('if let Some(profile)=proof {'),web.indexOf('let (model,generation)=',web.indexOf('if let Some(profile)=proof {')));
+assert(proof.includes('opts.render(&data,profile)')&&proof.includes('image/png')&&proof.includes('return;')&&!proof.includes('.insert(')&&!proof.includes('.queue('));
+console.log('PASS: finish defaults, preset/reset, history, busy guard, shared renderer and isolated proof route (Rust wiring static)');
